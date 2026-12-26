@@ -1,0 +1,80 @@
+
+import hashlib
+import json
+import os
+
+HASH_FILE = "file_hashes.json"
+
+
+def calculate_hash(file_path):
+    sha256 = hashlib.sha256()
+
+    with open(file_path, "rb") as file:
+        for block in iter(lambda: file.read(4096), b""):
+            sha256.update(block)
+
+    return sha256.hexdigest()
+
+
+def create_baseline(file_path):
+    if not os.path.isfile(file_path):
+        print("Error: File not found!")
+        return
+
+    file_hash = calculate_hash(file_path)
+
+    data = {}
+
+    if os.path.exists(HASH_FILE):
+        with open(HASH_FILE, "r") as file:
+            data = json.load(file)
+
+    data[file_path] = file_hash
+
+    with open(HASH_FILE, "w") as file:
+        json.dump(data, file, indent=4)
+
+    print("Baseline created successfully!")
+    print("SHA-256 Hash:", file_hash)
+
+
+def verify_file(file_path):
+    if not os.path.isfile(file_path):
+        print("Error: File not found!")
+        return
+
+    if not os.path.exists(HASH_FILE):
+        print("Error: Create a baseline first!")
+        return
+
+    with open(HASH_FILE, "r") as file:
+        data = json.load(file)
+
+    if file_path not in data:
+        print("File is not registered!")
+        return
+
+    current_hash = calculate_hash(file_path)
+
+    if current_hash == data[file_path]:
+        print("File Integrity: VERIFIED")
+        print("No changes detected.")
+    else:
+        print("WARNING: File has been modified!")
+        print("File Integrity: FAILED")
+
+
+print("===== FILE INTEGRITY CHECKER =====")
+print("1. Create File Baseline")
+print("2. Verify File Integrity")
+
+choice = input("Enter your choice (1 or 2): ")
+path = input("Enter file path: ")
+
+if choice == "1":
+    create_baseline(path)
+elif choice == "2":
+    verify_file(path)
+else:
+    print("Invalid choice!")
+    
